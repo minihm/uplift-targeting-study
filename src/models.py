@@ -37,3 +37,32 @@ def score(models: dict, df: pd.DataFrame) -> pd.DataFrame:
     """uplift_score = P(visit | treated) - P(visit | control); visit_score = P(visit)."""
     p = {k: m.predict_proba(df[FEATURES])[:, 1] for k, m in models.items()}
     return pd.DataFrame({"uplift_score": p["treated"] - p["control"], "visit_score": p["likelihood"]}, index=df.index)
+
+
+# ---------- DR-learner challenger (PLAN.md, added 2026-12-30) ----------
+
+DR_PARAMS = PARAMS | dict(objective="regression")  # same fixed settings, squared error
+MODEL_FILES = {"treated": "visit_treated.txt", "control": "visit_control.txt",
+               "likelihood": "visit_likelihood.txt", "dr": "visit_dr.txt"}
+
+
+def fit_dr_learner(train: pd.DataFrame, target: str = "visit"):
+    """DR-learner: regress AIPW values, cross-fitted inside train only, on f0..f11.
+
+    Returns the fitted regressor and the AIPW table. Boosting is early-stopped on squared
+    error over the same 10% slice of train that fit_classifier uses.
+    """
+    from src.adjust import cross_fit_aipw
+    aipw = cross_fit_aipw(train, [target])
+    es, y = early_stopping_slice(train), aipw[f"adj_{target}"]
+    model = lgb.LGBMRegressor(**DR_PARAMS).fit(
+        train.loc[~es, FEATURES], y[~es], eval_X=train.loc[es, FEATURES], eval_y=y[es], eval_metric="l2",
+        callbacks=[lgb.early_stopping(50, verbose=False)])
+    return model, aipw
+
+
+def score_saved(df: pd.DataFrame, model_dir) -> pd.DataFrame:
+    """Scores from the frozen model files: uplift_score (T-learner), visit_score and dr_score."""
+    p = {k: lgb.Booster(model_file=f"{model_dir}/{f}").predict(df[FEATURES]) for k, f in MODEL_FILES.items()}
+    return pd.DataFrame({"uplift_score": p["treated"] - p["control"], "visit_score": p["likelihood"],
+                         "dr_score": p["dr"]}, index=df.index)

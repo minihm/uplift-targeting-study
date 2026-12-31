@@ -27,8 +27,14 @@ def resample_rows(groups: np.ndarray, b: int, seed: int = BOOT_SEED) -> np.ndarr
     return np.repeat(np.arange(len(groups)), times_drawn[groups])
 
 
-def all_gains(df: pd.DataFrame, rankings: list[str], fractions: list[float], outcomes: list[str]) -> pd.Series:
-    """Every gain in the plan for one set of rows, indexed by (measure, outcome, ranking, fraction)."""
+def all_gains(df: pd.DataFrame, rankings: list[str], fractions: list[float], outcomes: list[str],
+              everyone: bool = False) -> pd.Series:
+    """Every gain in the plan for one set of rows, indexed by (measure, outcome, ranking, fraction).
+
+    With everyone=True it also returns the adjusted gain over all rows for each outcome
+    (ranking "everyone", fraction 1.0) and the number of rows (measure "rows"), which the
+    shares of all extra visits need.
+    """
     out = {}
     for r in rankings:
         score = df[r].to_numpy()
@@ -36,6 +42,10 @@ def all_gains(df: pd.DataFrame, rankings: list[str], fractions: list[float], out
             for f in fractions:
                 out["adjusted", o, r, f] = adjusted_gain(score, df[f"adj_{o}"].to_numpy(), f)
                 out["simple", o, r, f] = simple_gain(score, df.treatment.to_numpy(), df[o].to_numpy(), f)
+    if everyone:
+        for o in outcomes:
+            out["adjusted", o, "everyone", 1.0] = adjusted_gain(df[rankings[0]].to_numpy(), df[f"adj_{o}"].to_numpy(), 1.0)
+        out["rows", "-", "-", 1.0] = float(len(df))
     return pd.Series(out).rename_axis(["measure", "outcome", "ranking", "fraction"])
 
 
@@ -48,10 +58,10 @@ def _one(b):
     return all_gains(_data["df"].iloc[rows], *_data["args"])
 
 
-def bootstrap_gains(df, groups, rankings, fractions, outcomes, n_resamples=1000, workers=8) -> pd.DataFrame:
+def bootstrap_gains(df, groups, rankings, fractions, outcomes, n_resamples=1000, workers=8, everyone=False) -> pd.DataFrame:
     """One row per resample, one column per gain. Resample b always uses seed [BOOT_SEED, b]."""
     with ProcessPoolExecutor(workers, initializer=_start,
-                             initargs=(df, np.asarray(groups), (rankings, fractions, outcomes))) as pool:
+                             initargs=(df, np.asarray(groups), (rankings, fractions, outcomes, everyone))) as pool:
         return pd.DataFrame(list(pool.map(_one, range(n_resamples), chunksize=4)))
 
 
