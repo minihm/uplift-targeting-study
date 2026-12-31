@@ -1,6 +1,6 @@
 # The two gain functions, in plain words
 
-Both functions answer one question: if we show ads only to the top part of a ranking, how many extra visits do the ads cause per 1,000 people shown? They live in `src/evaluate.py`. Claude wrote them; Min decided what they compute (PLAN.md).
+Both functions answer one question: if we target only the top part of a ranking, how many extra visits does targeting cause per 1,000 people targeted? Targeted means assigned to the ad. Only 3.6% of treated users were exposed to one (notebook 01). They live in `src/evaluate.py`. Claude wrote them; Min decided what they compute (PLAN.md).
 
 ## The shared first step: pick the top group
 1. Shuffle everyone with a fixed seed (2026).
@@ -40,9 +40,10 @@ The 95% interval comes from redoing the whole calculation on 1,000 resampled cop
 
 Secondary results on the test set, reported and not claimed as the main result (they were chosen after seeing validation):
 - At the top 10% both uplift models are ahead of likelihood: T-learner +4.38 (+1.23 to +7.58), DR-learner +6.11 (+2.93 to +9.54).
-- At the top 30% the DR-learner is slightly behind: −0.50 (−1.01 to −0.00).
+- At the top 30% the DR-learner is slightly behind: −0.50 (−1.01 to −0.00). This result and the one at 50% are fragile. The upper end at 30% is −0.003, and at 50% more than half of the people share one DR-learner score at the cut-off, so the result depends on the random tie-break.
 - Share of all extra visits captured in the top 10%, 30% and 50%: T-learner 76%, 89%, 92%; DR-learner 78%, 93%, 96%; likelihood 70%, 95%, 98%; random order 9%, 29%, 51%.
+- Conversions, also shown: the lead at the top 10% does not appear. T-learner minus likelihood −0.72 (−1.47 to +0.10), DR-learner +0.04 (−0.78 to +0.86) extra conversions per 1,000.
 
-What goes wrong (notebook 07, validation): the T-learner is best at picking the clearest cases, but it gives negative scores to many likely visitors whom the ad does help, so it reaches them last. Most extra visits come from likely visitors, so ranking by likelihood catches up by the top 30%. The likely cause, not a proven one, is noise in the T-learner's score together with the small control group (15% of users).
+What goes wrong (notebook 07, validation): the T-learner is ahead of the likelihood ranking in its top tenth, but it gives negative scores to many likely visitors whom the ad does help, so it reaches them last. Most extra visits come from likely visitors, so ranking by likelihood catches up by the top 30%. The likely cause, not a proven one, is noise in the T-learner's score together with the small control group (15% of users).
 
 Two cautions. The numbers are on Criteo's sampled data, so they compare rankings and are not real ad performance. The interval holds the models and adjusted values fixed, so it leaves out their own noise.

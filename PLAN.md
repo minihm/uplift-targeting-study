@@ -1,6 +1,6 @@
 # Plan: uplift ranking against likelihood ranking
 
-Written and committed 2026-12-30, before any model was trained and before any ranking result was seen.
+Written and committed 2026-12-30, before any ranking model was trained and before any ranking result was seen. (Wording corrected 2026-12-31: this line said "before any model was trained". Notebook 02 had already fitted treatment and outcome models on train and validation for the imbalance check.)
 
 ## Question
 Does ranking people by uplift find more extra visits than ranking them by likelihood to visit?
@@ -76,3 +76,10 @@ Adjusted extra visits per 1,000 people in the top 30%, **uplift ranking (the T-l
   - The "also shown" items now cover the DR-learner as well.
   - Unchanged: the main measure (T-learner minus likelihood, top 30%, adjusted visits), its bootstrap and its decision rule. Because the secondary results were chosen after seeing validation, they are reported and not claimed as the main result.
   - Also written down here, having been used on validation and confirmed by Min: the random order's seed, one random score per person, and the per-resample bootstrap seeds.
+
+## Notes added after the test run
+The text above is kept as it was written, apart from the corrected first line. Nothing was refitted or rerun because of these notes.
+
+- **2026-12-31, the early-stopping slice was 16.7% of train, not 10%.** Found by the independent review (`review/first_review.md`, problem 2). `pd.util.hash_pandas_object` ignores `hash_key` for numeric columns, so the early-stopping hash is the same as the split hash. Train is hash buckets 0 to 5,999 of 10,000, and the slice is buckets 0 to 999, which is one sixth of train. The plan above, `src/models.py` and notebooks 03 and 05 say 10%. The slice lies wholly inside train and was the same for all four ranking models, so this is a departure from the plan and not a leak. How the scores would differ with a true 10% slice is unknown. The code is left as frozen at `test-freeze`.
+- **2026-12-31, the fold key is not independent of the split's.** For the same reason the AIPW folds in `src/adjust.py` come from the same hash as the split, although a comment there says otherwise. The folds are still even, about 20% of each set, and no group of identical feature rows is in more than one fold.
+- **2026-12-31, what "the test set is used once" covers.** The rankings were scored on the test set once. Descriptive tables in notebook 01 (simple effects, exposure, feature balance) and notebook 02 (split shares, the duplicate check, feature balance) use all rows, test included. No ranking was involved, and the stop-rule numbers leave the test set out.

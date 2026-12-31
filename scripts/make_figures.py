@@ -50,7 +50,7 @@ ax.grid(axis="y", color=GRID, lw=0.8)
 ax.set_axisbelow(True)
 ax.tick_params(colors=MUTED, length=0)
 ax.legend(frameon=False, fontsize=10, labelcolor=INK, loc="upper right")
-ax.set_title("Uplift models beat the likelihood ranking only in the top 10%\n(test set, 95% bootstrap intervals)",
+ax.set_title("Uplift models minus the likelihood ranking at the top 10%, 30% and 50%\n(test set, 95% bootstrap intervals)",
              loc="left", fontsize=12, color=INK)
 fig.tight_layout()
 fig.savefig(out / "test_uplift_minus_likelihood.png", dpi=160)
