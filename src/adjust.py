@@ -28,12 +28,15 @@ def cross_fit_aipw(df: pd.DataFrame, outcomes: list[str], k: int = 5, clip: floa
     where e is P(treated | x) and mu1, mu0 are P(y = 1 | x) among treated and control.
     Each fold is scored by models fitted on the other folds of the same set.
     The mean of adj over any group estimates the treatment effect in that group.
+    Also returns control_<outcome> = mu0(x) + (1 - t) * (y - mu0(x)) / (1 - e(x)), whose group
+    mean estimates the outcome rate without treatment (so adj + control is the rate with it).
     e is clipped to [clip, 1 - clip]; the returned 'propensity' column is before clipping.
     """
     folds = group_folds(df, k)
     X, t = df[FEATURES], df.treatment.to_numpy()
     e = np.empty(len(df))
     adj = {o: np.empty(len(df)) for o in outcomes}
+    base = {o: np.empty(len(df)) for o in outcomes}
     for f in range(k):
         fit, pred = folds != f, folds == f
         e[pred] = lgb.LGBMClassifier(**AIPW_PARAMS).fit(X[fit], t[fit]).predict_proba(X[pred])[:, 1]
@@ -43,7 +46,9 @@ def cross_fit_aipw(df: pd.DataFrame, outcomes: list[str], k: int = 5, clip: floa
             mu = {a: lgb.LGBMClassifier(**AIPW_PARAMS).fit(X[fit & (t == a)], y[fit & (t == a)])
                         .predict_proba(X[pred])[:, 1] for a in (0, 1)}
             yp = y[pred]
-            adj[o][pred] = mu[1] - mu[0] + tp * (yp - mu[1]) / ec - (1 - tp) * (yp - mu[0]) / (1 - ec)
-    out = pd.DataFrame({f"adj_{o}": adj[o] for o in outcomes}, index=df.index)
+            base[o][pred] = mu[0] + (1 - tp) * (yp - mu[0]) / (1 - ec)
+            adj[o][pred] = mu[1] + tp * (yp - mu[1]) / ec - base[o][pred]
+    out = pd.DataFrame({f"adj_{o}": adj[o] for o in outcomes}
+                       | {f"control_{o}": base[o] for o in outcomes}, index=df.index)
     out["propensity"] = e
     return out

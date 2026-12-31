@@ -22,7 +22,7 @@ def fit_classifier(df: pd.DataFrame, target: str) -> lgb.LGBMClassifier:
     es = early_stopping_slice(df)
     fit, stop = df[~es], df[es]
     return lgb.LGBMClassifier(**PARAMS).fit(
-        fit[FEATURES], fit[target], eval_set=[(stop[FEATURES], stop[target])], eval_metric="binary_logloss",
+        fit[FEATURES], fit[target], eval_X=stop[FEATURES], eval_y=stop[target], eval_metric="binary_logloss",
         callbacks=[lgb.early_stopping(50, verbose=False)])
 
 
