@@ -1,0 +1,15 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      # The tests use only tiny made-up data created inside the test files. No Criteo data is needed.
+      - run: uv sync --frozen --python 3.12
+      - run: uv run pytest -q

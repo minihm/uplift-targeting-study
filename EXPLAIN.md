@@ -43,6 +43,6 @@ Secondary results on the test set, reported and not claimed as the main result (
 - At the top 30% the DR-learner is slightly behind: −0.50 (−1.01 to −0.00).
 - Share of all extra visits captured in the top 10%, 30% and 50%: T-learner 76%, 89%, 92%; DR-learner 78%, 93%, 96%; likelihood 70%, 95%, 98%; random order 9%, 29%, 51%.
 
-Why (notebook 07, validation): the T-learner is best at picking the clearest cases, but it gives negative scores to many likely visitors whom the ad does help, so it reaches them last. Most extra visits come from likely visitors, so ranking by likelihood catches up by the top 30%.
+What goes wrong (notebook 07, validation): the T-learner is best at picking the clearest cases, but it gives negative scores to many likely visitors whom the ad does help, so it reaches them last. Most extra visits come from likely visitors, so ranking by likelihood catches up by the top 30%. The likely cause, not a proven one, is noise in the T-learner's score together with the small control group (15% of users).
 
 Two cautions. The numbers are on Criteo's sampled data, so they compare rankings and are not real ad performance. The interval holds the models and adjusted values fixed, so it leaves out their own noise.
