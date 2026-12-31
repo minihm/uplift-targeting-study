@@ -24,7 +24,7 @@ All the models use the same fixed settings (`src/models.py`), with no tuning: le
 - The models are LightGBM with fixed settings: learning rate 0.1, 63 leaves, at least 500 rows per leaf, 300 trees.
 
 ## Measures
-`src/evaluate.py` (bodies written by Min):
+`src/evaluate.py` (bodies written by Claude; signatures, tie rule and method decided by Min):
 - `adjusted_gain(score, adjusted_value, fraction)`: the mean adjusted value in the top fraction × 1,000.
 - `simple_gain(score, treatment, outcome, fraction)`: the treated rate minus the control rate in the top fraction, × 1,000.
 
@@ -57,3 +57,4 @@ Adjusted extra visits per 1,000 people in the top 30%, **uplift ranking minus li
 
 ## Change log
 - **2026-12-30, the main measure changed before any ranking result was seen.** The first plan used the simple treated-minus-control gain. The imbalance check (notebook 02) found the features predict treatment only weakly (validation AUC 0.509), but adjusting for them moved the visit effect by −27.5% and the conversion effect by −13.9%, past the 10% stop rule. So the main measure is now the adjusted gain, and the simple gain is kept as a secondary measure. The AIPW models were also made independent of the ranking models: they are cross-fitted inside each evaluation set.
+- **2026-12-30, who writes the functions changed; the method did not.** The plan said the bodies of `simple_gain` and `adjusted_gain` would be written by Min. Min decided that Claude writes them. They follow the docstrings and known-answer tests that were committed with this plan, before any ranking result was seen. The measures, the tie rule, the main measure, the bootstrap and the decision rule are unchanged.

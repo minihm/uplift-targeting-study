@@ -1,4 +1,4 @@
-"""Known-answer tests for src/evaluate.py on tiny made-up data. They fail until Min writes the bodies."""
+"""Known-answer tests for src/evaluate.py on tiny made-up data."""
 
 import numpy as np
 import pandas as pd

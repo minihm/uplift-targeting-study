@@ -1,12 +1,24 @@
 """Uplift evaluation: extra outcomes per 1,000 people when targeting the top of a ranking.
 
-Min writes the bodies of simple_gain and adjusted_gain by hand. Claude wrote only the
-names, inputs, outputs and docstrings here, and the tests in tests/test_evaluate.py.
+Claude wrote the bodies of simple_gain and adjusted_gain (Min's change of plan, 2026-12-30),
+as well as the docstrings and the tests in tests/test_evaluate.py. Min decided the two
+signatures, the tie rule and the method (PLAN.md).
 """
 
 import numpy as np
 
 TIE_SEED = 2026  # fixed seed for breaking ties in score at random (PLAN.md)
+
+
+def _top_group(score, fraction, seed):
+    """Positions of the top round(fraction * n) people by score, ties broken at random."""
+    score = np.asarray(score, dtype=float)
+    if not 0 < fraction <= 1:
+        raise ValueError(f"fraction must be in (0, 1], got {fraction}")
+    k = max(1, round(fraction * len(score)))
+    shuffled = np.random.default_rng(seed).permutation(len(score))
+    # A stable sort keeps tied scores in their shuffled order, which is the random tie-break.
+    return shuffled[np.argsort(-score[shuffled], kind="stable")][:k]
 
 
 def simple_gain(score, treatment, outcome, fraction, seed=TIE_SEED):
@@ -38,7 +50,14 @@ def simple_gain(score, treatment, outcome, fraction, seed=TIE_SEED):
     ValueError if the inputs differ in length, if fraction is not in (0, 1], or if the
     top group has no treated or no control person.
     """
-    raise NotImplementedError("Min writes this body")
+    score, treatment, outcome = np.asarray(score), np.asarray(treatment), np.asarray(outcome)
+    if not len(score) == len(treatment) == len(outcome):
+        raise ValueError("score, treatment and outcome must have the same length")
+    top = _top_group(score, fraction, seed)
+    treated = treatment[top] == 1
+    if treated.all() or not treated.any():
+        raise ValueError("the top group needs at least one treated and one control person")
+    return float(outcome[top][treated].mean() - outcome[top][~treated].mean()) * 1000
 
 
 def adjusted_gain(score, adjusted_value, fraction, seed=TIE_SEED):
@@ -69,4 +88,7 @@ def adjusted_gain(score, adjusted_value, fraction, seed=TIE_SEED):
     ------
     ValueError if the inputs differ in length or if fraction is not in (0, 1].
     """
-    raise NotImplementedError("Min writes this body")
+    score, adjusted_value = np.asarray(score), np.asarray(adjusted_value)
+    if len(score) != len(adjusted_value):
+        raise ValueError("score and adjusted_value must have the same length")
+    return float(adjusted_value[_top_group(score, fraction, seed)].mean()) * 1000
