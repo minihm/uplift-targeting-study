@@ -30,7 +30,7 @@ The likelihood ranking captures 95% of all extra visits in its top 30%, against 
 The DR-learner results at 30% and 50% are fragile. At 30% the upper end of the interval is −0.003. At 50%, 57% of people share one DR-learner score at the cut-off, so the result depends on the random tie-break. Across 20 tie seeds the 50% estimate runs from −0.31 to −0.21 and the 30% estimate from −0.60 to −0.43.
 
 ## Independent check
-A separate AI review session reproduced the results tables with its own code, and recomputed the test set's adjusted values with 2 other model types (logistic regression and scikit-learn boosted trees). All 4 visit comparisons, both uplift models at 10% and 30%, kept their direction. This was done after the results were known, so it is a check and not a new test. The review and its scripts are in `review/`.
+A separate AI review session reproduced the results tables with its own code, and recomputed the test set's adjusted values with 2 other models, a logistic regression and boosted trees with different settings. All 4 visit comparisons, both uplift models at 10% and 30%, kept their direction. This was done after the results were known, so it is a check and not a new test. The review and its scripts are in `review/`.
 
 ## How to run
 Requires uv and Python 3.12. On macOS, LightGBM also needs `brew install libomp`.
